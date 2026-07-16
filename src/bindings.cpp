@@ -775,6 +775,36 @@ FFI_PLUGIN_EXPORT enum PlayerErrors play(unsigned int soundHash, unsigned int bu
   return result;
 }
 
+/// Play already loaded sound identified by [soundHash], scheduled to start
+/// at [time] -- an absolute value on the same clock as [getStreamTime].
+/// Sample-accurate; not capped or reset per output buffer.
+///
+/// [soundHash] the unique sound hash of a sound
+/// [time] absolute target start time, in seconds, on the [getStreamTime] clock
+/// [volume] 1.0f full volume
+/// [pan] 0.0f centered
+/// [handle] pointer to the handle for this new sound
+/// Return the error if any and a new [handle] of this sound
+FFI_PLUGIN_EXPORT enum PlayerErrors playScheduled(unsigned int soundHash, double time,
+                                         float volume, float pan,
+                                         unsigned int *handle) {
+  if (player.get() == nullptr || !player.get()->isInited())
+    return backendNotInited;
+  PlayerErrors result = player.get()->playScheduled(soundHash, *handle, time, volume, pan);
+  return result;
+}
+
+/// Get the current global engine stream time, in seconds -- independent of
+/// any voice. This is the clock [playScheduled]'s [time] parameter is
+/// relative to.
+///
+/// Return the current stream time, in seconds. 0 if the backend isn't inited.
+FFI_PLUGIN_EXPORT double getStreamTimeGlobal() {
+  if (player.get() == nullptr || !player.get()->isInited())
+    return 0;
+  return player.get()->getStreamTime();
+}
+
 /// Stop already loaded sound identified by [handle] and clear it
 ///
 /// [handle]

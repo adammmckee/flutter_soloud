@@ -986,6 +986,59 @@ PlayerErrors Player::play(
     return PlayerErrors::noError;
 }
 
+PlayerErrors Player::playScheduled(
+    unsigned int soundHash,
+    unsigned int &handle,
+    double time,
+    float volume,
+    float pan)
+{
+    ActiveSound *sound = findByHash(soundHash);
+
+    if (sound == nullptr)
+        return soundHashNotFound;
+
+    if (sound->soundType == SoundType::TYPE_BUFFER_STREAM &&
+        static_cast<SoLoud::BufferStream *>(sound->sound.get())->getBufferingType() == BufferingType::RELEASED &&
+        sound->handle.size() > 0)
+    {
+        return bufferStreamCanBePlayedOnlyOnce;
+    }
+
+    if (getActiveVoiceCount_internal() >= getMaxActiveVoiceCount())
+    {
+        if (sound->handle.size() > 0)
+        {
+            stop(sound->handle[0].handle);
+        }
+        else
+        {
+            return PlayerErrors::maxActiveVoiceCountReached;
+        }
+    }
+
+    soloud.resume();
+
+    handle = 0;
+    SoLoud::handle newHandle = soloud.playScheduled(time, *sound->sound.get(), volume, pan, 0);
+
+    if (newHandle != 0) {
+        sound->handle.push_back({newHandle, MAX_DOUBLE});
+        if (sound->soundType == SoundType::TYPE_BUFFER_STREAM)
+        {
+            static_cast<SoLoud::BufferStream *>(sound->sound.get())->checkBuffering(0);
+        }
+    }
+
+    handle = newHandle;
+    return PlayerErrors::noError;
+}
+
+double Player::getStreamTime()
+{
+    return soloud.getStreamTime();
+}
+
 void Player::stop(unsigned int handle)
 {
     soloud.stop(handle);

@@ -1496,6 +1496,80 @@ interface class SoLoud {
     return ret.newHandle;
   }
 
+  /// Like [play], but schedules the sound to start at an absolute future
+  /// [time] instead of immediately -- sample-accurate, and immune to
+  /// Dart-side timer jitter, unlike scheduling playback yourself via
+  /// [Timer]/[Future.delayed] and calling [play] at the right moment.
+  ///
+  /// [time] is on the same clock as [getStreamTime]: compute it as
+  /// `soLoud.getStreamTime() + secondsFromNow`. A [time] at or before the
+  /// current stream time starts the sound immediately rather than being
+  /// dropped.
+  ///
+  /// Only plays on the default bus; does not support `looping` (unlike
+  /// [play]) since the primary use case -- drift-free scheduling of
+  /// one-shot samples, e.g. a metronome click -- has no need for either.
+  ///
+  /// Returns the [SoundHandle] of the new sound instance.
+  ///
+  /// Throws [SoLoudNotInitializedException] if the engine is not initialized.
+  ///
+  /// Throws [SoLoudBufferStreamCanBePlayedOnlyOnceCppException] if we try to
+  /// play a BufferStream using `release` buffer type more than once.
+  ///
+  /// Throws [SoLoudSoundHashNotFoundDartException] if the given [sound]
+  /// is not found.
+  SoundHandle playScheduled(
+    AudioSource sound,
+    double time, {
+    double volume = 1,
+    double pan = 0,
+  }) {
+    if (!isInitialized) {
+      throw const SoLoudNotInitializedException();
+    }
+    final ret = _controller.soLoudFFI.playScheduled(
+      sound.soundHash,
+      time,
+      volume: volume,
+      pan: pan,
+    );
+    _logPlayerError(ret.error, from: 'playScheduled()');
+    if (!(ret.error == PlayerErrors.noError ||
+        ret.error == PlayerErrors.maxActiveVoiceCountReached)) {
+      throw SoLoudCppException.fromPlayerError(ret.error);
+    }
+
+    final filtered = _activeSounds
+        .where((s) => s.soundHash == sound.soundHash)
+        .toSet();
+    if (filtered.isEmpty) {
+      _log.severe(
+        () => 'playScheduled(): soundHash ${sound.soundHash} not found',
+      );
+      throw SoLoudSoundHashNotFoundDartException(sound.soundHash);
+    }
+
+    assert(filtered.length == 1, 'Duplicate sounds found');
+    for (final activeSound in filtered) {
+      activeSound.handlesInternal.add(ret.newHandle);
+    }
+
+    return ret.newHandle;
+  }
+
+  /// Get the current global engine stream time, in seconds -- independent
+  /// of any voice. This is the clock [playScheduled]'s `time` parameter is
+  /// relative to.
+  ///
+  /// Throws [SoLoudNotInitializedException] if the engine is not initialized.
+  double getStreamTime() {
+    if (!isInitialized) {
+      throw const SoLoudNotInitializedException();
+    }
+    return _controller.soLoudFFI.getStreamTime();
+  }
+
   /// A simpler way to process the loading of the sound and then play it.
   ///
   /// Provide either [asset], [file], or [url] (assert only one of these 3).

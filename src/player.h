@@ -255,6 +255,34 @@ public:
                     float volume = 1.0f, float pan = 0.0f, bool paused = false,
                     bool looping = false, double loopingStartAt = 0.0);
 
+  /// @brief Play already loaded sound identified by [soundHash], scheduled to
+  /// start at [time] -- an absolute value on the same clock as
+  /// [getStreamTime]. Sample-accurate and not capped/reset per output
+  /// buffer, unlike the underlying engine's older playClocked. Compute
+  /// [time] as an offset from a [getStreamTime] reading taken shortly
+  /// beforehand.
+  /// @param soundHash the unique hash of the sound to play.
+  /// @param time absolute target start time, in seconds, on the
+  /// [getStreamTime] clock. A time at or before the current stream time
+  /// starts the sound immediately (delay clamped to 0), it is never
+  /// dropped.
+  /// @param volume 1.0f full volume.
+  /// @param pan 0.0f centered.
+  /// @return the handle of the sound, 0 if error.
+  ///
+  /// Only plays on the default bus -- bus routing isn't needed for the
+  /// scheduling use case this exists for, so it's left out to keep this
+  /// addition minimal. Can be added later following play()'s busMap
+  /// pattern if a real need for it comes up.
+  PlayerErrors playScheduled(unsigned int soundHash, unsigned int &handle,
+                    double time, float volume = 1.0f, float pan = 0.0f);
+
+  /// @brief Get the current global engine stream time, in seconds --
+  /// independent of any voice. This is the clock [playScheduled]'s [time]
+  /// parameter is relative to.
+  /// @return the current stream time, in seconds.
+  double getStreamTime();
+
   /// @brief Stop already loaded sound identified by [handle] and clear it.
   /// @param handle handle of the sound.
   void stop(unsigned int handle);

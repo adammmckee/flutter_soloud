@@ -236,6 +236,11 @@ namespace SoLoud
 		return v;
 	}
 
+	time Soloud::getStreamTime() const
+	{
+		return mStreamTime;
+	}
+
 	time Soloud::getStreamPosition(handle aVoiceHandle)
 	{
 		lockAudioMutex_internal();

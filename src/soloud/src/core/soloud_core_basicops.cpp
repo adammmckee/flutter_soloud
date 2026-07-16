@@ -123,7 +123,25 @@ namespace SoLoud
 		unlockAudioMutex_internal();
 		int samples = (int)floor((aSoundTime - lasttime) * mSamplerate);
 		// Make sure we don't delay too much (or overflow)
-		if (samples < 0 || samples > 2048)		
+		if (samples < 0 || samples > 2048)
+			samples = 0;
+		setDelaySamples(h, samples);
+		setPause(h, 0);
+		return h;
+	}
+
+	handle Soloud::playScheduled(time aSoundTime, AudioSource &aSound, float aVolume, float aPan, unsigned int aBus)
+	{
+		handle h = play(aSound, aVolume, aPan, 1, aBus);
+		// mStreamTime is the persistent global engine clock (advances once per
+		// output buffer, never reset), unlike mLastClockedTime which playClocked
+		// resets every buffer. Reading it here gives an absolute reference point
+		// to schedule against, not just a same-buffer offset.
+		lockAudioMutex_internal();
+		time now = mStreamTime;
+		unlockAudioMutex_internal();
+		int samples = (int)floor((aSoundTime - now) * mSamplerate);
+		if (samples < 0)
 			samples = 0;
 		setDelaySamples(h, samples);
 		setPause(h, 0);

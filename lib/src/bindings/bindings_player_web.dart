@@ -493,6 +493,25 @@ class FlutterSoLoudWeb extends FlutterSoLoud {
   }
 
   @override
+  ({PlayerErrors error, SoundHandle newHandle}) playScheduled(
+    SoundHash soundHash,
+    double time, {
+    double volume = 1,
+    double pan = 0,
+  }) {
+    throw UnimplementedError(
+      '[playScheduled] is not supported on the web platform.',
+    );
+  }
+
+  @override
+  double getStreamTime() {
+    throw UnimplementedError(
+      '[getStreamTime] is not supported on the web platform.',
+    );
+  }
+
+  @override
   void stop(SoundHandle handle) {
     return wasmStop(handle.id);
   }

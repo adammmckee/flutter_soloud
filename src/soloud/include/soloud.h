@@ -277,6 +277,12 @@ namespace SoLoud
 		handle play(AudioSource &aSound, float aVolume = -1.0f, float aPan = 0.0f, bool aPaused = 0, unsigned int aBus = 0);
 		// Start playing a sound delayed in relation to other sounds called via this function. Negative volume means to use default.
 		handle playClocked(time aSoundTime, AudioSource &aSound, float aVolume = -1.0f, float aPan = 0.0f, unsigned int aBus = 0);
+		// Start playing a sample, scheduled to actually start at aSoundTime (an
+		// absolute value on the same clock as getStreamTime()). Unlike
+		// playClocked, the delay is not reset per output buffer and is not
+		// capped -- suitable for scheduling seconds, not just milliseconds,
+		// ahead.
+		handle playScheduled(time aSoundTime, AudioSource &aSound, float aVolume = -1.0f, float aPan = 0.0f, unsigned int aBus = 0);
 		// Start playing a 3d audio source
 		handle play3d(AudioSource &aSound, float aPosX, float aPosY, float aPosZ, float aVelX = 0.0f, float aVelY = 0.0f, float aVelZ = 0.0f, float aVolume = 1.0f, bool aPaused = 0, unsigned int aBus = 0);
 		// Start playing a 3d audio source, delayed in relation to other sounds called via this function.
@@ -306,6 +312,9 @@ namespace SoLoud
 
 		// Get current play time, in seconds.
 		time getStreamTime(handle aVoiceHandle);
+		// Get the global engine stream time, in seconds -- independent of any
+		// voice, and the same clock playScheduled()'s aSoundTime is relative to.
+		time getStreamTime() const;
 		// Get current sample position, in seconds.
 		time getStreamPosition(handle aVoiceHandle);
 		// Get current pause state.

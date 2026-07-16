@@ -956,6 +956,51 @@ class FlutterSoLoudFfi extends FlutterSoLoud {
       >();
 
   @override
+  ({PlayerErrors error, SoundHandle newHandle}) playScheduled(
+    SoundHash soundHash,
+    double time, {
+    double volume = 1,
+    double pan = 0,
+  }) {
+    final ffi.Pointer<ffi.UnsignedInt> handle = calloc();
+    final hash = soundHash.hash;
+    final e = _playScheduled(hash, time, volume, pan, handle);
+    final ret = (
+      error: PlayerErrors.values[e],
+      newHandle: SoundHandle(handle.value),
+    );
+    calloc.free(handle);
+    return ret;
+  }
+
+  late final _playScheduledPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Int32 Function(
+            ffi.UnsignedInt,
+            ffi.Double,
+            ffi.Float,
+            ffi.Float,
+            ffi.Pointer<ffi.UnsignedInt>,
+          )
+        >
+      >('playScheduled');
+  late final _playScheduled = _playScheduledPtr
+      .asFunction<
+        int Function(int, double, double, double, ffi.Pointer<ffi.UnsignedInt>)
+      >();
+
+  @override
+  double getStreamTime() {
+    return _getStreamTimeGlobal();
+  }
+
+  late final _getStreamTimeGlobalPtr =
+      _lookup<ffi.NativeFunction<ffi.Double Function()>>('getStreamTimeGlobal');
+  late final _getStreamTimeGlobal = _getStreamTimeGlobalPtr
+      .asFunction<double Function()>();
+
+  @override
   void stop(SoundHandle handle) {
     return _stop(handle.id);
   }

@@ -341,6 +341,34 @@ abstract class FlutterSoLoud {
     Duration loopingStartAt = Duration.zero,
   });
 
+  /// Play already loaded sound identified by [soundHash], scheduled to
+  /// start at [time] -- an absolute value on the same clock as
+  /// [getStreamTime]. Sample-accurate; not capped or reset per output
+  /// buffer, unlike the underlying engine's older `playClocked`.
+  ///
+  /// Only plays on the default bus.
+  ///
+  /// [soundHash] the unique hash of the sound to play.
+  /// [time] absolute target start time, in seconds, on the [getStreamTime]
+  /// clock. A time at or before the current stream time starts the sound
+  /// immediately, it is never dropped.
+  /// [volume] 1.0f full volume.
+  /// [pan] 0.0f centered.
+  /// Returns the handle of the sound, 0 if error.
+  @mustBeOverridden
+  ({PlayerErrors error, SoundHandle newHandle}) playScheduled(
+    SoundHash soundHash,
+    double time, {
+    double volume = 1,
+    double pan = 0,
+  });
+
+  /// Get the current global engine stream time, in seconds -- independent
+  /// of any voice. This is the clock [playScheduled]'s `time` parameter is
+  /// relative to.
+  @mustBeOverridden
+  double getStreamTime();
+
   /// Stop already loaded sound identified by [handle] and clear it.
   ///
   /// [handle] the sound handle.
